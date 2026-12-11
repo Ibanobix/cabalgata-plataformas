@@ -75,7 +75,7 @@
   function construirNivel() {
     COLS = 204;
     const m = Array.from({ length: FILAS }, () => Array(COLS).fill('.'));
-    const n = { caramelos: [], enemigos: [], carrozas: [], controles: [7, 99, 137], meta: 190 };
+    const n = { caramelos: [], enemigos: [], carrozas: [], controles: [7], meta: 190 };
     const set = (x, y, ch) => { if (x >= 0 && x < COLS && y >= 0 && y < FILAS) m[y][x] = ch; };
     const suelo = (a, b) => { for (let x = a; x < b; x++) { set(x, 13, '#'); set(x, 14, '#'); } };
     const hueco = (a, b) => { for (let x = a; x < b; x++) { set(x, 13, '.'); set(x, 14, '.'); } };
@@ -400,6 +400,7 @@
   let jug = null, cam = { x: 0 };
   let enemigos = [], caramelos = [], objetos = [], proyectiles = [], particulas = [], textos = [], carrozas = [];
   let puntos = 0, sacos = 0, corazones = 3, tiempo = 0, regalos = [false, false, false];
+  let ultimoRey = -1;
   let reloj = 0, combo = 0, tMuerte = 0, tMeta = 0, fuegos = [], motivoFin = '';
   const teclas = { izq: false, der: false, salto: false };
   let saltoPulsado = false;
@@ -419,7 +420,7 @@
     jug = nuevoJugador(nivel.controles[0]);
     cam.x = 0;
     puntos = 0; sacos = 0; corazones = 3; tiempo = cfg.tiempo; regalos = [false, false, false];
-    combo = 0; particulas = []; textos = []; proyectiles = []; objetos = []; fuegos = [];
+    combo = 0; ultimoRey = -1; particulas = []; textos = []; proyectiles = []; objetos = []; fuegos = [];
     caramelos = nivel.caramelos.map(c => ({ x: c.x, y: c.y, tipo: Math.floor(Math.random() * 4), vivo: true }));
     enemigos = nivel.enemigos.map(e => {
       let ty = 10;
@@ -553,12 +554,19 @@
     corazones--;
     Sonido.caer();
     if (corazones <= 0) { estado = 'muriendo'; tMuerte = 0.8; jug.vy = 0; return; }
-    let cp = nivel.controles[0];
-    const tx = jug.x / T;
-    nivel.controles.forEach(c => { if (c <= tx) cp = c; });
-    jug = nuevoJugador(cp);
-    jug.inv = 2;
-    texto(jug.x + 10, jug.y - 20, '¡Cuidado con los huecos!', '#fff');
+    // vuelves con el último Rey Mago que hayas alcanzado (punto de control invisible)
+    if (ultimoRey >= 0) {
+      const c = carrozas[ultimoRey];
+      jug = nuevoJugador(0);
+      jug.x = c.rx + 26; jug.y = 10 * T - jug.h;
+      jug.inv = 2.2;
+      texto(jug.x + 10, jug.y - 24, '¡Vuelves con ' + c.k.nombre + '!', '#ffe27a');
+    } else {
+      jug = nuevoJugador(nivel.controles[0]);
+      jug.inv = 2;
+      texto(jug.x + 10, jug.y - 20, '¡Cuidado con los huecos!', '#fff');
+    }
+    actualizarCamara(0, true);
   }
 
   function actualizarJugador(dt) {
@@ -714,8 +722,9 @@
     });
 
     // regalos de las carrozas
-    carrozas.forEach(c => {
+    carrozas.forEach((c, i) => {
       if (c.alegria > 0) c.alegria -= dt;
+      if (estado === 'jugando' && i > ultimoRey && jug.x + jug.w / 2 >= c.rx) ultimoRey = i;
       if (c.cogido || estado !== 'jugando') return;
       if (solapan(jug, c.regalo)) {
         c.cogido = true; c.alegria = 3; regalos[c.i] = true;

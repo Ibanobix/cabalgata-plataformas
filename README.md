@@ -11,7 +11,7 @@ Minijuego web de plataformas para el 5 de enero, felicitación de Teseo. Un nive
 
 - Caramelo: 10 puntos. Abuela pisada: 100. Paje pisado: 200 (encadenando saltos se dobla).
 - Si una abuela te toca, te roba hasta 10 caramelos; písala para recuperarlos. Si no llevas caramelos, pierdes una vida.
-- Caramelo duro o caer a un hueco: pierdes una vida. El roscón da una vida más.
+- Caramelo duro o caer a un hueco: pierdes una vida. Si caes después de pasar junto a un Rey Mago, vuelves a su carroza y sigues desde allí. El roscón da una vida más.
 - Regalo de un Rey: 1000 puntos; los tres, 2000 más al llegar a la meta.
 
 ## Cambiar textos
