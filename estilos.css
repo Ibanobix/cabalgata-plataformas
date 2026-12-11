@@ -1,0 +1,179 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: #0d0b26;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #2b1d0e;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+#app {
+  position: relative;
+  width: 100%;
+  height: 100vh; height: 100dvh;
+  overflow: hidden;
+  background: #16123d;
+}
+canvas#juego {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+}
+:root { --marca: #1b2a6b; }
+.oculto { display: none !important; }
+
+#botones-juego {
+  position: absolute; z-index: 5;
+  top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px);
+  display: flex; gap: 6px;
+}
+.redondo {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.5);
+  background: rgba(10,8,40,.55); color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.redondo .ico-off, .redondo.apagado .ico-on { display: none; }
+.redondo.apagado .ico-off { display: block; }
+
+/* ---------- Controles táctiles ---------- */
+#tactil { position: absolute; inset: auto 0 0 0; z-index: 4; pointer-events: none; height: 0; }
+#cruceta, #btn-saltar {
+  position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  pointer-events: auto; touch-action: none;
+  color: rgba(255,255,255,.9);
+}
+#cruceta {
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  width: 176px; height: 84px; display: flex; gap: 8px;
+}
+#cruceta .mitad, #btn-saltar {
+  background: rgba(10,8,40,.42);
+  border: 2px solid rgba(255,255,255,.45);
+  box-shadow: 0 3px 0 rgba(0,0,0,.25);
+}
+#cruceta .mitad { flex: 1; border-radius: 22px; display: flex; align-items: center; justify-content: center; }
+#cruceta .mitad svg { width: 40px; height: 40px; }
+#cruceta .mitad.activo, #btn-saltar.activo { background: rgba(245,197,66,.55); border-color: #ffe27a; }
+#btn-saltar {
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  width: 96px; height: 96px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+}
+#btn-saltar svg { width: 40px; height: 40px; margin-bottom: -4px; }
+@media (max-height: 420px) {
+  #cruceta { width: 150px; height: 72px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+  #btn-saltar { width: 84px; height: 84px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+}
+
+/* ---------- Pantallas ---------- */
+.pantalla {
+  position: absolute; inset: 0; z-index: 10;
+  display: none; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 12px);
+  background: rgba(10, 8, 38, .55);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  overflow-y: auto;
+}
+.pantalla.visible { display: flex; animation: aparecer .35s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+.tarjeta {
+  width: 100%; max-width: 380px; margin: auto;
+  background: linear-gradient(#fffaf0, #fbecc9);
+  border: 3px solid #e0a72e;
+  border-radius: 22px;
+  padding: 16px 18px 14px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 0 0 2px #fff6dc;
+}
+.tarjeta.ancha { max-width: 400px; }
+@media (min-width: 700px) {
+  .tarjeta.ancha { max-width: 760px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tarjeta.ancha { max-width: 720px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; padding: 10px 14px; }
+  .corona { width: 44px !important; }
+  h1 { font-size: 22px !important; }
+  .sub { margin-bottom: 6px !important; }
+  .leyenda { font-size: 12.5px !important; margin: 0 !important; }
+  .leyenda li { padding: 3px 0 !important; }
+  .puntos { font-size: 44px !important; }
+  .btn { padding: 10px 14px !important; }
+}
+
+.corona { width: 64px; height: auto; display: block; margin: 2px auto 0; }
+.marca { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.marca-nombre { font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: var(--marca); font-size: 22px; }
+.marca small { font-size: 13px; font-weight: 700; color: #7a5a2a; letter-spacing: 1px; }
+.marca-logo { max-height: 34px; max-width: 150px; }
+.marca-grande { display: block; font-size: 34px; color: #ffd75e; letter-spacing: 6px; line-height: 1.1; }
+.pie { margin: 8px 0 0; font-size: 12px; color: #7a5a2a; }
+.pie .marca-nombre { font-size: 12px; letter-spacing: 1.5px; }
+h1 { margin: 4px 0 0; font-size: 27px; color: #8c1d18; letter-spacing: -.5px; line-height: 1.1; }
+h2 { margin: 6px 0; color: #8c1d18; }
+.sub { margin: 4px 0 10px; color: #7a5a2a; font-weight: 600; font-size: 14px; }
+.leyenda { list-style: none; padding: 0; margin: 6px 0 4px; text-align: left; font-size: 13.5px; line-height: 1.25; }
+.leyenda li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #e8cf9a; }
+.leyenda li:last-child { border-bottom: 0; }
+.iconos { flex: 0 0 82px; display: flex; justify-content: flex-end; align-items: center; gap: 1px; }
+.iconos img { width: 26px; height: 26px; object-fit: contain; }
+.como { margin: 8px 0 0; font-weight: 700; color: #5b3d12; font-size: 13px; }
+.solo-tactil { display: none; }
+body.tactil .solo-tactil { display: block; }
+body.tactil .solo-teclado { display: none; }
+.btn {
+  display: block; width: 100%;
+  margin: 8px 0 0; padding: 13px 16px;
+  border-radius: 14px; border: 2px solid #c58b1c;
+  background: #fff; color: #7a4a0a;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+}
+.btn.principal {
+  background: linear-gradient(#e2372f, #a8160f);
+  border-color: #7d0e08; color: #fff;
+  font-size: 20px;
+  box-shadow: 0 4px 0 #6a0c07;
+}
+.btn:active { transform: translateY(2px); box-shadow: none; }
+.record { margin: 8px 0 0; font-size: 13px; color: #7a5a2a; min-height: 1em; }
+.reto {
+  margin: 8px 0; padding: 8px 10px; border-radius: 12px;
+  background: #2b2370; color: #ffe27a; font-weight: 700; font-size: 15px;
+}
+.motivo { margin: 0; font-weight: 700; color: #7a5a2a; }
+.puntos { margin: 2px 0 0; font-size: 56px; font-weight: 900; color: #a8160f; line-height: 1.05; }
+.puntos small { display: block; font-size: 14px; font-weight: 700; color: #7a5a2a; letter-spacing: 2px; text-transform: uppercase; }
+.datos { margin: 6px 0 2px; font-weight: 700; color: #5b3d12; font-size: 14px; }
+.fin-regalos { display: flex; justify-content: center; gap: 8px; margin: 4px 0; }
+.fin-regalos img { width: 34px; height: 36px; }
+.fin-regalos img.falta { filter: grayscale(1) opacity(.35); }
+.titulo-broma {
+  display: inline-block; margin: 8px 0 4px; padding: 6px 14px;
+  border-radius: 999px; background: #f5c542; color: #4a2c00;
+  font-weight: 800; font-size: 17px;
+}
+.felicitacion {
+  margin: 4px 0 6px; padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--marca), #3b2a86);
+  border: 2px solid #f5c542;
+  color: #fff;
+}
+.felicitacion h2 { color: #ffd75e; margin: 2px 0 4px; font-size: 22px; }
+.felicitacion p { margin: 0; font-size: 15px; line-height: 1.35; }
+.felicitacion img { max-width: 180px; max-height: 64px; margin: 0 auto 6px; display: block; }
+
+.aviso {
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 20;
+  transform: translate(-50%, -10px); opacity: 0;
+  background: #1f1a5a; color: #fff; padding: 10px 16px; border-radius: 12px;
+  font-weight: 600; font-size: 14px; max-width: 90%; text-align: center;
+  transition: opacity .25s, transform .25s; pointer-events: none;
+}
+.aviso.visible { opacity: 1; transform: translate(-50%, 0); }
