@@ -178,37 +178,34 @@ body.tactil .solo-teclado { display: none; }
 }
 .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Estilo recortable de papel ---------- */
+/* ---------- Estilo plastilina ---------- */
 .tarjeta {
-  background: var(--papel), linear-gradient(#fffaf0, #f6e6c2);
+  background: var(--papel), linear-gradient(#fff6e0, #f0d9a8);
   border: 0;
-  border-radius: 6px;
-  box-shadow: 4px 6px 0 rgba(10,5,30,.45), 0 14px 40px rgba(0,0,0,.4);
-  transform: rotate(-.6deg);
-  position: relative;
+  border-radius: 28px;
+  box-shadow: inset 5px 6px 10px rgba(255,255,255,.85), inset -6px -8px 14px rgba(120,70,20,.35), 0 8px 0 rgba(10,5,30,.35), 0 18px 40px rgba(0,0,0,.4);
 }
-.tarjeta::before { /* cinta adhesiva */
-  content: ""; position: absolute; top: -12px; left: 50%; width: 110px; height: 26px;
-  transform: translateX(-50%) rotate(2deg);
-  background: rgba(255,246,210,.75); box-shadow: 0 1px 3px rgba(0,0,0,.2);
-}
-.pantalla.visible .tarjeta { animation: caerPapel .5s cubic-bezier(.2,1.4,.4,1); }
-@keyframes caerPapel { from { opacity: 0; transform: translateY(-30px) rotate(-4deg); } to { opacity: 1; transform: rotate(-.6deg); } }
-.btn { border-radius: 8px; background: var(--papel), #fffaf0; box-shadow: 2px 3px 0 rgba(90,60,20,.35); }
-.btn.principal { background: var(--papel), linear-gradient(#e2372f, #a8160f); box-shadow: 3px 4px 0 #5a0a06; transform: rotate(.4deg); }
-.btn:active { transform: translate(2px, 3px); box-shadow: none; }
-.felicitacion { border-radius: 6px; border: 0; background: var(--papel), linear-gradient(135deg, var(--marca), #3b2a86); box-shadow: 3px 4px 0 rgba(10,5,30,.35); transform: rotate(.8deg); }
-.titulo-broma { border-radius: 4px; transform: rotate(-1.5deg); box-shadow: 2px 3px 0 rgba(90,60,20,.3); }
-.reto { border-radius: 4px; }
-.iconos img { filter: drop-shadow(1px 2px 0 rgba(60,30,10,.3)); }
+.pantalla.visible .tarjeta { animation: blandito .55s cubic-bezier(.2,1.5,.4,1); }
+@keyframes blandito { 0% { opacity: 0; transform: scale(.6, .4); } 60% { opacity: 1; transform: scale(1.06, .95); } 100% { transform: none; } }
+.btn { border: 0; border-radius: 20px; background: var(--papel), linear-gradient(#fffaf0, #efd9ad); color: #7a4a0a;
+  box-shadow: inset 3px 4px 6px rgba(255,255,255,.9), inset -3px -5px 8px rgba(120,70,20,.3), 0 4px 0 rgba(90,60,20,.4); }
+.btn.principal { background: var(--papel), linear-gradient(#f0493f, #b0170f);
+  box-shadow: inset 3px 5px 8px rgba(255,190,180,.7), inset -4px -6px 10px rgba(80,0,0,.45), 0 5px 0 #5a0a06; }
+.btn:active { transform: translateY(3px) scale(1.02, .96); box-shadow: inset 3px 4px 6px rgba(255,255,255,.5), inset -3px -5px 8px rgba(80,30,0,.4); }
+.felicitacion { border: 0; border-radius: 22px; background: var(--papel), linear-gradient(135deg, var(--marca), #3b2a86);
+  box-shadow: inset 4px 5px 8px rgba(255,255,255,.3), inset -5px -7px 12px rgba(0,0,30,.5), 0 5px 0 rgba(10,5,30,.35); }
+.titulo-broma { box-shadow: inset 2px 3px 4px rgba(255,255,255,.8), inset -2px -4px 6px rgba(140,90,0,.4), 0 3px 0 rgba(90,60,20,.35); }
+.reto { border-radius: 16px; box-shadow: inset 2px 3px 5px rgba(255,255,255,.25), inset -3px -4px 6px rgba(0,0,0,.35); }
+.iconos img { filter: drop-shadow(1px 2px 1px rgba(60,30,10,.35)); }
 .corona { animation: balanceo 3s ease-in-out infinite; }
-@keyframes balanceo { 50% { transform: rotate(4deg) translateY(-2px); } }
+@keyframes balanceo { 50% { transform: rotate(4deg) translateY(-2px) scale(1.03, .97); } }
 #cruceta .mitad, #btn-saltar {
-  background: var(--papel), rgba(246,236,212,.5);
-  border: 2px solid rgba(255,250,235,.7);
+  border: 0;
+  background: var(--papel), linear-gradient(rgba(255,246,224,.75), rgba(220,190,140,.7));
   color: #4a2c18;
-  box-shadow: 3px 4px 0 rgba(10,5,30,.35);
+  box-shadow: inset 3px 4px 6px rgba(255,255,255,.8), inset -4px -5px 8px rgba(90,50,10,.35), 0 4px 0 rgba(10,5,30,.35);
 }
-#cruceta .mitad.activo, #btn-saltar.activo { background: var(--papel), rgba(245,197,66,.85); transform: translate(2px, 3px); box-shadow: none; }
-.redondo { background: var(--papel), rgba(246,236,212,.85); color: #4a2c18; border-color: rgba(255,250,235,.8); box-shadow: 2px 3px 0 rgba(10,5,30,.35); }
-.aviso { background: var(--papel), #f6ecd4; color: #4a2c18; border-radius: 6px; box-shadow: 3px 4px 0 rgba(10,5,30,.35); }
+#cruceta .mitad { border-radius: 30px; }
+#cruceta .mitad.activo, #btn-saltar.activo { background: var(--papel), linear-gradient(#ffe27a, #e0a72e); transform: translateY(3px) scale(1.03, .95); box-shadow: inset 3px 4px 6px rgba(255,255,255,.7), inset -3px -4px 6px rgba(120,70,0,.4); }
+.redondo { border: 0; background: var(--papel), linear-gradient(#fff6e0, #e3c793); color: #4a2c18; box-shadow: inset 2px 3px 4px rgba(255,255,255,.9), inset -3px -4px 6px rgba(90,50,10,.35), 0 3px 0 rgba(10,5,30,.35); }
+.aviso { background: var(--papel), linear-gradient(#fff6e0, #e9d1a0); color: #4a2c18; border-radius: 18px; box-shadow: inset 2px 3px 5px rgba(255,255,255,.8), 0 4px 0 rgba(10,5,30,.35); }

@@ -4,7 +4,7 @@
 
   const S = 2; // resolución interna de los dibujos
   const TAU = Math.PI * 2;
-  const TINTA = '#4e3222';
+  const TINTA = '#3d2418';
 
   function lienzo(w, h) {
     const c = document.createElement('canvas');
@@ -23,15 +23,26 @@
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d');
     let n = 12345; const r = () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
-    for (let i = 0; i < 6000; i++) {
-      g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + (0.05 + r() * 0.08) + ')' : 'rgba(70,45,25,' + (0.04 + r() * 0.06) + ')';
-      g.fillRect(r() * 256, r() * 256, 1 + r() * 1.5, 1 + r() * 1.2);
+    // manchas suaves de amasado
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 256, y = r() * 256, rad = 8 + r() * 26, claro = r() < 0.5;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, claro ? 'rgba(255,255,255,.07)' : 'rgba(60,30,10,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
+    // huellas de dedo: grupos de arcos concéntricos
     g.lineCap = 'round';
-    for (let i = 0; i < 160; i++) { // fibras
-      const x = r() * 256, y = r() * 256, a = r() * TAU, l = 4 + r() * 10;
-      g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(80,50,30,.07)'; g.lineWidth = 0.7;
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.5) * l / 2, y + Math.sin(a + 0.5) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    for (let i = 0; i < 9; i++) {
+      const x = r() * 256, y = r() * 256, a0 = r() * TAU, ext = 1.6 + r() * 1.4;
+      for (let k = 0; k < 7; k++) {
+        g.strokeStyle = k % 2 ? 'rgba(255,255,255,.07)' : 'rgba(60,30,10,.07)'; g.lineWidth = 0.9;
+        g.beginPath(); g.ellipse(x, y, 4 + k * 2.2, 3 + k * 1.7, a0, 0.2, 0.2 + ext); g.stroke();
+      }
+    }
+    // motitas y rayitas de herramienta
+    for (let i = 0; i < 2500; i++) {
+      g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + (0.04 + r() * 0.05) + ')' : 'rgba(50,25,10,' + (0.03 + r() * 0.05) + ')';
+      g.fillRect(r() * 256, r() * 256, 1 + r(), 1 + r());
     }
     texturaCanvas = c;
     return c;
@@ -81,9 +92,63 @@
     texturizar(g, c.width, c.height);
     return c;
   }
+  // ---------- Estilo plastilina ----------
+  function nuevo(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // Luz o sombra difuminada por dentro del contorno (da volumen de plastilina)
+  function bandaInterior(src, dx, dy, blur, color) {
+    const W = src.width, H = src.height;
+    const inv = nuevo(W, H), ig = inv.getContext('2d');
+    ig.fillStyle = '#000'; ig.fillRect(0, 0, W, H);
+    ig.globalCompositeOperation = 'destination-out'; ig.drawImage(src, 0, 0);
+    const out = nuevo(W, H), og = out.getContext('2d');
+    og.shadowColor = color; og.shadowBlur = blur; og.shadowOffsetX = W * 2 + dx; og.shadowOffsetY = dy;
+    og.drawImage(inv, -W * 2, 0);
+    og.shadowColor = 'transparent';
+    og.globalCompositeOperation = 'destination-in'; og.drawImage(src, 0, 0);
+    return out;
+  }
+  // Separa las piezas del muñeco: las líneas oscuras del dibujo hacen de juntas entre bolas de plastilina
+  function mascaraPiezas(base) {
+    const m = nuevo(base.width, base.height), g = m.getContext('2d');
+    g.drawImage(base, 0, 0);
+    const d = g.getImageData(0, 0, m.width, m.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      if (!p[i + 3]) continue;
+      const dr = p[i] - 61, dg = p[i + 1] - 36, db = p[i + 2] - 24;
+      if (dr * dr + dg * dg + db * db < 2600) p[i + 3] = 0;
+    }
+    g.putImageData(d, 0, 0);
+    return m;
+  }
+  function modelar(base, k, bisel, sombra, piezas) {
+    texturizar(base.getContext('2d'), base.width, base.height);
+    const b = bisel * k;
+    const m = piezas === false ? base : mascaraPiezas(base);
+    const luz = bandaInterior(m, b * 1.3, b * 1.3, b * 2.4, 'rgba(255,248,230,.45)');
+    const osc = bandaInterior(m, -b * 1.4, -b * 1.4, b * 2.6, 'rgba(30,10,5,.6)');
+    const bri = bandaInterior(m, b * 0.9, b * 0.9, b * 0.6, 'rgba(255,255,255,.3)');
+    const c = nuevo(base.width, base.height), g = c.getContext('2d');
+    if (sombra) { g.shadowColor = 'rgba(15,8,30,.55)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 2 * k; g.shadowOffsetY = 4 * k; }
+    g.drawImage(base, 0, 0); g.shadowColor = 'transparent';
+    g.drawImage(osc, 0, 0); g.drawImage(luz, 0, 0); g.drawImage(bri, 0, 0);
+    return c;
+  }
+  function arcilla(s, o) {
+    o = o || {};
+    const sombra = o.sombra !== false, bisel = o.bisel || 1.2;
+    const pad = sombra ? 8 : 0;
+    const base = nuevo(Math.ceil((s.w + 2 * pad) * S), Math.ceil((s.h + 2 * pad) * S));
+    base.getContext('2d').drawImage(s.img, pad * S, pad * S, s.w * S, s.h * S);
+    const r = spr(modelar(base, S, bisel, sombra)); r.pad = pad; return r;
+  }
+  function arcillaCapa(canvas, escala, sombra, bisel) {
+    const base = nuevo(canvas.width, canvas.height);
+    base.getContext('2d').drawImage(canvas, 0, 0);
+    return modelar(base, escala, bisel || 2.4, sombra);
+  }
   // Rectángulo con bordes de tijera (ligeramente irregulares)
   function corte(g, x, y, w, h, rnd, j) {
-    j = j || 0.9;
+    j = j || 2.2;
     const p = [];
     const lado = (x1, y1, x2, y2) => {
       const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 14));
@@ -638,7 +703,7 @@
 
   window.CabalgataDibujos = {
     construir: construir, paje: paje, carroza: carroza, rey: rey, persona: persona,
-    papel: papel, papelCapa: papelCapa, corte: corte, textura: textura, lienzo: lienzo, spr: spr, S: S,
+    papel: papel, papelCapa: papelCapa, arcilla: arcilla, arcillaCapa: arcillaCapa, corte: corte, textura: textura, lienzo: lienzo, spr: spr, S: S,
     rrect: rrect, circulo: circulo, trazo: trazo, linea: linea, TINTA: TINTA
   };
 })();

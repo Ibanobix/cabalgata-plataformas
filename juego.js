@@ -36,8 +36,8 @@
     { nombre: 'Baltasar', c1: '#6a3fb5', c2: '#f5c542', piel: '#7a4a2a', barba: '#1c1c1c', manto: '#f4f0ff', capa: '#3a1d78' }
   ];
   // Estilo recortable: cada dibujo con borde de cartulina, sombra y textura de papel
-  const P = (s, b, o) => D.papel(s, Object.assign({ borde: b }, o || {}));
-  const PLANO = s => D.papel(s, { borde: 0, sombra: false });
+  const P = (s, b, o) => D.arcilla(s, Object.assign({ bisel: b }, o || {}));
+  const PLANO = s => D.arcilla(s, { bisel: 2.6, sombra: false });
   ['quieto', 'salto', 'caida', 'dolor', 'fiesta'].forEach(k => { SPR.nino[k] = P(SPR.nino[k], 2.2); });
   SPR.nino.correr = SPR.nino.correr.map(s => P(s, 2.2));
   SPR.abuela = SPR.abuela.map(s => P(s, 2.2));
@@ -276,7 +276,7 @@
 
   // ---------- Fondos (se dibujan una vez, como cartulinas recortadas) ----------
   function capa(w, h) { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); g.lineJoin = 'round'; g.lineCap = 'round'; return { c: c, g: g, w: w, h: h }; }
-  function aPapel(k, borde, sombra) { k.c = D.papelCapa(k.c, borde, 2, sombra); return k; }
+  function aPapel(k, borde, sombra, bisel) { k.c = D.arcillaCapa(k.c, 2, sombra, bisel); return k; }
 
   function pancarta(ancho, alto) {
     const k = capa(ancho, alto), g = k.g, r = semilla(ancho);
@@ -1091,7 +1091,7 @@
         ctx.lineTo(ox + Math.cos(ang + 0.13) * L, oyy + Math.sin(ang + 0.13) * L); ctx.closePath(); ctx.fill();
       });
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(s.img, x - s.pad, oy + c.y - s.pad, s.w, s.h);
+      ctx.drawImage(s.img, x - s.pad + temblor(c.i) * 0.6, oy + c.y - s.pad + temblor(c.i + 9) * 0.4, s.w, s.h);
       // el Rey saludando
       const fr = c.k.frames[Math.floor(reloj * (c.alegria > 0 ? 14 : 6) + c.i * 2) % 6];
       ctx.drawImage(fr.img, c.rx - cam.x - 38 - fr.pad, oy + c.ry - 2 - 76 - fr.pad, fr.w, fr.h);
@@ -1127,10 +1127,13 @@
     });
   }
 
+  // Temblor de animación fotograma a fotograma (12 por segundo), como en stop-motion
+  function temblor(sem) { const q = Math.floor(reloj * 12) * 7919 + Math.floor(sem) * 104729; const h = Math.sin(q) * 43758.5453; return h - Math.floor(h) - 0.5; }
   function dibujarSprite(s, cx, pies, dir, ex, ey, rot) {
     ctx.save();
-    ctx.translate(cx - cam.x, oy + pies);
-    if (rot) ctx.rotate(rot);
+    const sem = (cx | 0) >> 5;
+    ctx.translate(cx - cam.x + temblor(sem) * 0.8, oy + pies);
+    ctx.rotate((rot || 0) + temblor(sem + 3) * 0.035);
     ctx.scale((dir < 0 ? -1 : 1) * ESC * (ex || 1), ESC * (ey || 1));
     ctx.drawImage(s.img, -s.w / 2, -s.h + s.pad, s.w, s.h);
     ctx.restore();
@@ -1269,8 +1272,10 @@
       ctx.save(); ctx.translate(t.x - cam.x, oy + t.y); ctx.scale(k, k);
       ctx.font = '900 13px system-ui,sans-serif';
       const w = ctx.measureText(t.txt).width + 12;
-      ctx.fillStyle = 'rgba(15,8,30,.35)'; D.rrect(ctx, -w / 2 + 2, -9 + 2, w, 18, 5); ctx.fill();
-      ctx.fillStyle = '#fbf3df'; D.rrect(ctx, -w / 2, -9, w, 18, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(15,8,30,.35)'; D.rrect(ctx, -w / 2 + 2, -9 + 3, w, 18, 9); ctx.fill();
+      const gp = ctx.createLinearGradient(0, -9, 0, 9); gp.addColorStop(0, '#fff6e0'); gp.addColorStop(1, '#e6cc98');
+      ctx.fillStyle = gp; D.rrect(ctx, -w / 2, -9, w, 18, 9); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; D.rrect(ctx, -w / 2 + 6, -7, w - 12, 4, 2); ctx.fill();
       ctx.fillStyle = t.color === '#fff' ? '#4a2c18' : t.color === '#ffe27a' ? '#a8160f' : t.color === '#9dff8a' ? '#1f7a46' : '#b8202a';
       ctx.fillText(t.txt, 0, 1);
       ctx.restore();
@@ -1284,15 +1289,17 @@
     const k = Math.min(clamp(Math.min(cssW / 640, cssH / 360), 0.8, 1.35), (cssW - 112) / 380);
     if (puntos !== puntosVis) { popPuntos = 0.25; puntosVis = puntos; }
     popPuntos = Math.max(0, popPuntos - dt);
-    const papelHUD = (x, y, w, h, rot) => {
-      ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot);
-      ctx.fillStyle = 'rgba(10,5,25,.45)'; D.rrect(ctx, -w / 2 + 3, -h / 2 + 4, w, h, 6); ctx.fill();
-      ctx.fillStyle = '#f6ecd4'; D.rrect(ctx, -w / 2, -h / 2, w, h, 6); ctx.fill();
-      ctx.fillStyle = patronPapel; D.rrect(ctx, -w / 2, -h / 2, w, h, 6); ctx.fill();
-      ctx.restore();
+    const papelHUD = (x, y, w, h) => { // pastilla de plastilina
+      const r = h / 2;
+      ctx.fillStyle = 'rgba(10,5,25,.45)'; D.rrect(ctx, x + 2, y + 4, w, h, r); ctx.fill();
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, '#fff3d6'); g.addColorStop(0.55, '#f1dcae'); g.addColorStop(1, '#d9bb82');
+      ctx.fillStyle = g; D.rrect(ctx, x, y, w, h, r); ctx.fill();
+      ctx.fillStyle = patronPapel; D.rrect(ctx, x, y, w, h, r); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; D.rrect(ctx, x + r * 0.6, y + 3, w - r * 1.2, h * 0.22, h * 0.11); ctx.fill();
     };
     ctx.save(); ctx.translate(12, 10); ctx.scale(k, k);
-    papelHUD(0, 0, 368, 36, -0.006);
+    papelHUD(0, 0, 368, 36);
     let x = 10;
     const vis = Math.max(3, corazones);
     for (let i = 0; i < vis; i++) {
@@ -1315,7 +1322,7 @@
     ctx.fillStyle = '#a8160f'; ctx.fillText(String(puntos).padStart(5, '0'), 0, 0); ctx.restore();
     ctx.restore();
     ctx.save(); ctx.translate(cssW - 12, 56); ctx.scale(k, k);
-    papelHUD(-96, 0, 96, 30, 0.01);
+    papelHUD(-96, 0, 96, 30);
     ctx.fillStyle = tiempo < 30 && estado === 'jugando' && Math.floor(reloj * 3) % 2 ? '#c81e2a' : '#4a2c18';
     ctx.font = '900 15px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('Tiempo ' + Math.ceil(tiempo), -48, 16);
