@@ -121,8 +121,8 @@ h2 { margin: 6px 0; color: #8c1d18; }
 .leyenda { list-style: none; padding: 0; margin: 6px 0 4px; text-align: left; font-size: 13.5px; line-height: 1.25; }
 .leyenda li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #e8cf9a; }
 .leyenda li:last-child { border-bottom: 0; }
-.iconos { flex: 0 0 82px; display: flex; justify-content: flex-end; align-items: center; gap: 1px; }
-.iconos img { width: 26px; height: 26px; object-fit: contain; }
+.iconos { flex: 0 0 96px; display: flex; justify-content: flex-end; align-items: center; gap: 1px; }
+.iconos img { width: 32px; height: 32px; object-fit: contain; }
 .como { margin: 8px 0 0; font-weight: 700; color: #5b3d12; font-size: 13px; }
 .solo-tactil { display: none; }
 body.tactil .solo-tactil { display: block; }
@@ -151,7 +151,7 @@ body.tactil .solo-teclado { display: none; }
 .puntos small { display: block; font-size: 14px; font-weight: 700; color: #7a5a2a; letter-spacing: 2px; text-transform: uppercase; }
 .datos { margin: 6px 0 2px; font-weight: 700; color: #5b3d12; font-size: 14px; }
 .fin-regalos { display: flex; justify-content: center; gap: 8px; margin: 4px 0; }
-.fin-regalos img { width: 34px; height: 36px; }
+.fin-regalos img { width: 42px; height: 44px; }
 .fin-regalos img.falta { filter: grayscale(1) opacity(.35); }
 .titulo-broma {
   display: inline-block; margin: 8px 0 4px; padding: 6px 14px;
@@ -177,3 +177,38 @@ body.tactil .solo-teclado { display: none; }
   transition: opacity .25s, transform .25s; pointer-events: none;
 }
 .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Estilo recortable de papel ---------- */
+.tarjeta {
+  background: var(--papel), linear-gradient(#fffaf0, #f6e6c2);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 4px 6px 0 rgba(10,5,30,.45), 0 14px 40px rgba(0,0,0,.4);
+  transform: rotate(-.6deg);
+  position: relative;
+}
+.tarjeta::before { /* cinta adhesiva */
+  content: ""; position: absolute; top: -12px; left: 50%; width: 110px; height: 26px;
+  transform: translateX(-50%) rotate(2deg);
+  background: rgba(255,246,210,.75); box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.pantalla.visible .tarjeta { animation: caerPapel .5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes caerPapel { from { opacity: 0; transform: translateY(-30px) rotate(-4deg); } to { opacity: 1; transform: rotate(-.6deg); } }
+.btn { border-radius: 8px; background: var(--papel), #fffaf0; box-shadow: 2px 3px 0 rgba(90,60,20,.35); }
+.btn.principal { background: var(--papel), linear-gradient(#e2372f, #a8160f); box-shadow: 3px 4px 0 #5a0a06; transform: rotate(.4deg); }
+.btn:active { transform: translate(2px, 3px); box-shadow: none; }
+.felicitacion { border-radius: 6px; border: 0; background: var(--papel), linear-gradient(135deg, var(--marca), #3b2a86); box-shadow: 3px 4px 0 rgba(10,5,30,.35); transform: rotate(.8deg); }
+.titulo-broma { border-radius: 4px; transform: rotate(-1.5deg); box-shadow: 2px 3px 0 rgba(90,60,20,.3); }
+.reto { border-radius: 4px; }
+.iconos img { filter: drop-shadow(1px 2px 0 rgba(60,30,10,.3)); }
+.corona { animation: balanceo 3s ease-in-out infinite; }
+@keyframes balanceo { 50% { transform: rotate(4deg) translateY(-2px); } }
+#cruceta .mitad, #btn-saltar {
+  background: var(--papel), rgba(246,236,212,.5);
+  border: 2px solid rgba(255,250,235,.7);
+  color: #4a2c18;
+  box-shadow: 3px 4px 0 rgba(10,5,30,.35);
+}
+#cruceta .mitad.activo, #btn-saltar.activo { background: var(--papel), rgba(245,197,66,.85); transform: translate(2px, 3px); box-shadow: none; }
+.redondo { background: var(--papel), rgba(246,236,212,.85); color: #4a2c18; border-color: rgba(255,250,235,.8); box-shadow: 2px 3px 0 rgba(10,5,30,.35); }
+.aviso { background: var(--papel), #f6ecd4; color: #4a2c18; border-radius: 6px; box-shadow: 3px 4px 0 rgba(10,5,30,.35); }

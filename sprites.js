@@ -4,7 +4,7 @@
 
   const S = 2; // resolución interna de los dibujos
   const TAU = Math.PI * 2;
-  const TINTA = '#2b1a10';
+  const TINTA = '#4e3222';
 
   function lienzo(w, h) {
     const c = document.createElement('canvas');
@@ -14,7 +14,84 @@
     g.lineJoin = 'round'; g.lineCap = 'round';
     return { c: c, g: g };
   }
-  function spr(c) { return { img: c, w: c.width / S, h: c.height / S }; }
+  function spr(c) { return { img: c, w: c.width / S, h: c.height / S, pad: 0 }; }
+
+  // ---------- Estilo recortable de papel ----------
+  let texturaCanvas = null;
+  function textura() {
+    if (texturaCanvas) return texturaCanvas;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    let n = 12345; const r = () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
+    for (let i = 0; i < 6000; i++) {
+      g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + (0.05 + r() * 0.08) + ')' : 'rgba(70,45,25,' + (0.04 + r() * 0.06) + ')';
+      g.fillRect(r() * 256, r() * 256, 1 + r() * 1.5, 1 + r() * 1.2);
+    }
+    g.lineCap = 'round';
+    for (let i = 0; i < 160; i++) { // fibras
+      const x = r() * 256, y = r() * 256, a = r() * TAU, l = 4 + r() * 10;
+      g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(80,50,30,.07)'; g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.5) * l / 2, y + Math.sin(a + 0.5) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    texturaCanvas = c;
+    return c;
+  }
+  // Silueta del dibujo engordada (el borde blanco del recorte)
+  function silueta(img, ox, oy, w, h, b, color, ancho, alto) {
+    const c = document.createElement('canvas'); c.width = ancho; c.height = alto;
+    const g = c.getContext('2d');
+    const pasos = b > 0 ? 16 : 0;
+    for (let i = 0; i < pasos; i++) { const a = i / pasos * TAU; g.drawImage(img, ox + Math.cos(a) * b, oy + Math.sin(a) * b, w, h); }
+    g.drawImage(img, ox, oy, w, h);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, ancho, alto);
+    return c;
+  }
+  function texturizar(g, w, h, fuerza) {
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = fuerza || 1;
+    g.fillStyle = g.createPattern(textura(), 'repeat'); g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+  // Convierte un dibujo en recortable: borde de cartulina, sombra y textura
+  function papel(s, o) {
+    o = o || {};
+    const b = o.borde === undefined ? 2 : o.borde, sombra = o.sombra !== false;
+    const pad = Math.ceil(b + (sombra ? 7 : 0));
+    const W = s.w + 2 * pad, H = s.h + 2 * pad;
+    const c = document.createElement('canvas'); c.width = Math.ceil(W * S); c.height = Math.ceil(H * S);
+    const g = c.getContext('2d');
+    const sil = silueta(s.img, pad * S, pad * S, s.w * S, s.h * S, b * S, o.color || '#fbf3df', c.width, c.height);
+    if (sombra) { g.shadowColor = o.colorSombra || 'rgba(25,12,40,.5)'; g.shadowBlur = 4 * S; g.shadowOffsetX = 2.5 * S; g.shadowOffsetY = 3.5 * S; }
+    g.drawImage(sil, 0, 0);
+    g.shadowColor = 'transparent';
+    g.drawImage(s.img, pad * S, pad * S, s.w * S, s.h * S);
+    texturizar(g, c.width, c.height);
+    const r = spr(c); r.pad = pad; return r;
+  }
+  // Lo mismo para una capa de fondo completa (mismo tamaño, sin márgenes)
+  function papelCapa(canvas, b, escala, sombra) {
+    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+    const g = c.getContext('2d');
+    if (b > 0 || sombra) {
+      const sil = silueta(canvas, 0, 0, canvas.width, canvas.height, b * escala, '#f6ecd4', c.width, c.height);
+      if (sombra) { g.shadowColor = 'rgba(15,8,35,.55)'; g.shadowBlur = 6 * escala; g.shadowOffsetX = 3 * escala; g.shadowOffsetY = 4 * escala; }
+      g.drawImage(sil, 0, 0); g.shadowColor = 'transparent';
+    }
+    g.drawImage(canvas, 0, 0);
+    texturizar(g, c.width, c.height);
+    return c;
+  }
+  // Rectángulo con bordes de tijera (ligeramente irregulares)
+  function corte(g, x, y, w, h, rnd, j) {
+    j = j || 0.9;
+    const p = [];
+    const lado = (x1, y1, x2, y2) => {
+      const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 14));
+      for (let i = 0; i < n; i++) { const t = i / n; p.push([x1 + (x2 - x1) * t + (rnd() - 0.5) * j, y1 + (y2 - y1) * t + (rnd() - 0.5) * j]); }
+    };
+    lado(x, y, x + w, y); lado(x + w, y, x + w, y + h); lado(x + w, y + h, x, y + h); lado(x, y + h, x, y);
+    g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath();
+  }
 
   function rrect(g, x, y, w, h, r) {
     g.beginPath();
@@ -271,7 +348,7 @@
   }
 
   // ---------- Bloques del nivel (32x32) ----------
-  function bloqueSuelo(superior) {
+  function bloqueSuelo(superior, variante) {
     const { c, g } = lienzo(32, 32);
     g.fillStyle = '#8d8478'; g.fillRect(0, 0, 32, 32);
     // adoquines
@@ -288,6 +365,21 @@
       g.fillStyle = '#e6e0d2'; g.fillRect(0, 0, 32, 2);
       linea(g, 0, 6, 32, 6, '#4e483f', 1.6);
       linea(g, 16, 0, 16, 6, '#a39a8a', 1);
+      if (variante === 1) { // tapa de alcantarilla
+        elipse(g, 16, 18, 10, 6.5, 0, '#5d5650', TINTA, 1.4);
+        g.save(); g.beginPath(); g.ellipse(16, 18, 9, 5.5, 0, 0, TAU); g.clip();
+        g.strokeStyle = '#3e3833'; g.lineWidth = 1;
+        for (let i = 6; i < 28; i += 3) linea(g, i, 10, i, 26, '#3e3833', 1);
+        g.restore();
+      } else if (variante === 2) { // envoltorio de caramelo pisado
+        trazo(g, [[8, 17], [5, 14], [6, 18], [5, 21]], '#ff8ac6');
+        trazo(g, [[18, 17], [21, 14], [20, 18], [21, 21]], '#ff8ac6');
+        elipse(g, 13, 17.5, 5, 3, 0.1, '#ff5fa8', TINTA, 1);
+      } else if (variante === 3) { // estrella pintada con tiza
+        const q = [];
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3 : 7; q.push([16 + Math.cos(a) * r, 19 + Math.sin(a) * r * 0.7]); }
+        trazo(g, q, null, 'rgba(255,240,200,.7)', 1.2);
+      }
     } else {
       g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 32, 32);
     }
@@ -351,6 +443,72 @@
     linea(g, 6, 7, 12, 7, '#7a4a20', 1); linea(g, 18, 6, 27, 6, '#7a4a20', 1);
     circulo(g, 4, 5.5, 1, '#3a2010'); circulo(g, 28, 5.5, 1, '#3a2010');
     linea(g, 6, 10, 9, 14, '#5a3412', 2); linea(g, 26, 10, 23, 14, '#5a3412', 2);
+    return spr(c);
+  }
+
+  function farola() {
+    const { c, g } = lienzo(30, 150);
+    rrect(g, 12, 30, 6, 116, 2); g.fillStyle = '#2b2a3a'; g.fill();
+    rrect(g, 7, 140, 16, 8, 2); g.fill();
+    g.strokeStyle = '#2b2a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(15, 32); g.quadraticCurveTo(15, 20, 24, 18); g.stroke();
+    trazo(g, [[4, 14], [26, 14], [22, 30], [8, 30]], '#ffe7a3', '#2b2a3a', 2);
+    trazo(g, [[2, 14], [15, 4], [28, 14]], '#2b2a3a');
+    circulo(g, 15, 3, 2.5, '#2b2a3a');
+    linea(g, 15, 14, 15, 30, '#2b2a3a', 1.2);
+    // lazo rojo de Navidad
+    trazo(g, [[15, 60], [8, 55], [8, 65]], '#d8263a'); trazo(g, [[15, 60], [22, 55], [22, 65]], '#d8263a');
+    trazo(g, [[14, 61], [11, 74], [14, 72]], '#b81d30'); trazo(g, [[16, 61], [19, 74], [16, 72]], '#b81d30');
+    circulo(g, 15, 60, 2.4, '#f5c542');
+    return spr(c);
+  }
+
+  function vallaObra() {
+    const { c, g } = lienzo(34, 34);
+    linea(g, 5, 12, 5, 33, '#555', 2.5); linea(g, 29, 12, 29, 33, '#555', 2.5);
+    rrect(g, 1, 12, 32, 10, 1.5); g.fillStyle = '#fff'; g.fill();
+    g.save(); g.clip(); g.fillStyle = '#e8343a';
+    for (let x = -10; x < 40; x += 10) trazo(g, [[x, 22], [x + 5, 22], [x + 15, 12], [x + 10, 12]], '#e8343a');
+    g.restore();
+    rrect(g, 1, 12, 32, 10, 1.5); g.lineWidth = 1.3; g.strokeStyle = TINTA; g.stroke();
+    circulo(g, 17, 7, 4.2, '#ff9a1f', TINTA, 1.3); brillo(g, 15.5, 5.5, 1.5, 1, -0.5, 0.8);
+    linea(g, 17, 11, 17, 12, TINTA, 2);
+    return spr(c);
+  }
+
+  function estrellaColgante(r, color) {
+    const { c, g } = lienzo(r * 2 + 4, r * 2 + 4);
+    const q = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; q.push([r + 2 + Math.cos(a) * rr, r + 2 + Math.sin(a) * rr]); }
+    trazo(g, q, color || '#f7d35a', 'rgba(120,80,0,.5)', 1);
+    trazo(g, q.slice(0, 6).concat([[r + 2, r + 2]]), 'rgba(255,255,255,.18)');
+    return spr(c);
+  }
+
+  // Siluetas de la cabalgata que pasa por la calle de atrás
+  function siluetaCamello(color, linterna) {
+    const { c, g } = lienzo(80, 76);
+    g.fillStyle = color; g.strokeStyle = color;
+    g.beginPath();
+    g.moveTo(10, 52); g.quadraticCurveTo(8, 40, 16, 38); g.quadraticCurveTo(21, 22, 28, 36); g.quadraticCurveTo(35, 20, 43, 36);
+    g.quadraticCurveTo(50, 36, 52, 42); g.lineTo(58, 26); g.quadraticCurveTo(62, 20, 70, 22); g.lineTo(72, 28); g.lineTo(62, 30); g.lineTo(56, 50);
+    g.quadraticCurveTo(30, 58, 10, 52); g.fill();
+    [14, 20, 42, 48].forEach(x => g.fillRect(x, 50, 4.5, 24));
+    // jinete
+    circulo(g, 33, 12, 5.5, color);
+    rrect(g, 27, 16, 12, 20, 4); g.fill();
+    trazo(g, [[28, 8], [28, 2], [31, 5], [33, 0], [35, 5], [38, 2], [38, 8]], color);
+    if (linterna) { linea(g, 37, 20, 46, 10, color, 2.5); circulo(g, 47, 12, 3.4, '#ffd36b'); }
+    return spr(c);
+  }
+  function siluetaPaje(color) {
+    const { c, g } = lienzo(30, 60);
+    g.fillStyle = color;
+    circulo(g, 14, 9, 5.5, color);
+    trazo(g, [[8, 7], [12, 2], [21, 4], [20, 8]], color);
+    trazo(g, [[8, 16], [20, 16], [23, 40], [5, 40]], color);
+    g.fillRect(8, 40, 4, 18); g.fillRect(15, 40, 4, 18);
+    linea(g, 20, 20, 26, 6, color, 2.4);
+    circulo(g, 26, 4, 3, '#ffd36b');
     return spr(c);
   }
 
@@ -432,7 +590,7 @@
   const PIELES = ['#ffd8b0', '#f1c08e', '#d9a066', '#a86f45', '#7a4a2a'];
   const PELOS = ['#3a2418', '#1c1c1c', '#7a4a1f', '#d9a441', '#9aa0a8', '#b0462a'];
   const ROPAS = ['#e8343a', '#2f8fd8', '#2e9d6b', '#f0a020', '#7b4fa8', '#e2589b', '#3c4a6b'];
-  function persona(g, x, y, esc, rnd) {
+  function persona(g, x, y, esc, rnd, fase) {
     const pick = a => a[Math.floor(rnd() * a.length)];
     g.save(); g.translate(x, y); g.scale(esc, esc);
     rrect(g, -11, 6, 22, 24, 8); g.fillStyle = pick(ROPAS); g.fill(); g.lineWidth = 1.5; g.strokeStyle = TINTA; g.stroke();
@@ -449,9 +607,11 @@
     } else {
       g.beginPath(); g.arc(0, -1, 8.6, Math.PI * 1.02, Math.PI * 1.98); g.lineWidth = 4; g.strokeStyle = pick(PELOS); g.stroke();
     }
-    if (rnd() < 0.4) {
+    let brazo = rnd() < 0.4;
+    const lado = rnd() < 0.5 ? -1 : 1;
+    if (fase) brazo = !brazo;
+    if (brazo) {
       g.lineWidth = 3.5; g.strokeStyle = TINTA;
-      const lado = rnd() < 0.5 ? -1 : 1;
       g.beginPath(); g.moveTo(lado * 9, 10); g.lineTo(lado * 15, -8); g.stroke();
       circulo(g, lado * 15, -9, 2.6, piel, TINTA, 1);
     }
@@ -467,6 +627,10 @@
       regalos: [regalo('#c9302c', '#ffd23f'), regalo('#23805a', '#ffd23f'), regalo('#6a3fb5', '#ffd23f')],
       corazon: corazon(true), corazonVacio: corazon(false),
       corona: corona(40), coronaGrande: corona(90),
+      suelos: [bloqueSuelo(true, 0), bloqueSuelo(true, 1), bloqueSuelo(true, 2), bloqueSuelo(true, 3)],
+      farola: farola(), vallaObra: vallaObra(),
+      estrella: estrellaColgante(9), estrellaGrande: estrellaColgante(20, '#fff1a8'),
+      camello: siluetaCamello('#3b2a6e', true), camello2: siluetaCamello('#3b2a6e', false), pajeSil: siluetaPaje('#3b2a6e'),
       suelo: bloqueSuelo(true), sueloFondo: bloqueSuelo(false), granito: bloqueGranito(), caja: bloqueCaja(),
       sorpresa: [bloqueSorpresa(0), bloqueSorpresa(1)], usado: bloqueUsado(), tablon: bloqueTablon()
     };
@@ -474,6 +638,7 @@
 
   window.CabalgataDibujos = {
     construir: construir, paje: paje, carroza: carroza, rey: rey, persona: persona,
+    papel: papel, papelCapa: papelCapa, corte: corte, textura: textura, lienzo: lienzo, spr: spr, S: S,
     rrect: rrect, circulo: circulo, trazo: trazo, linea: linea, TINTA: TINTA
   };
 })();
